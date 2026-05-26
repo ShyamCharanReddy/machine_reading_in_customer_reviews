@@ -8,18 +8,28 @@ try:
 except LookupError:
     nltk.download('vader_lexicon', quiet=True)
 
-# Initialize VADER analyzer
+# Initialize VADER analyzer (lightweight, loads instantly)
 sia = SentimentIntensityAnalyzer()
 
-# Initialize HuggingFace pipeline (roberta-base). 
-# We use a known sentiment analysis model.
-sentiment_pipeline = pipeline(
-    "sentiment-analysis", 
-    model="cardiffnlp/twitter-roberta-base-sentiment-latest",
-    tokenizer="cardiffnlp/twitter-roberta-base-sentiment-latest",
-    truncation=True,
-    max_length=512
-)
+# Lazy-load the HuggingFace pipeline to prevent OOM crashes on startup.
+# On memory-constrained servers (e.g., Render free tier), loading the
+# ~500MB RoBERTa model at import time kills the process before the port
+# can be bound. The model is loaded on the first actual request instead.
+_sentiment_pipeline = None
+
+def _get_pipeline():
+    """Returns the sentiment pipeline, initializing it on first call."""
+    global _sentiment_pipeline
+    if _sentiment_pipeline is None:
+        print("INFO: Loading RoBERTa sentiment pipeline for the first time...")
+        _sentiment_pipeline = pipeline(
+            "sentiment-analysis",
+            model="cardiffnlp/twitter-roberta-base-sentiment-latest",
+            tokenizer="cardiffnlp/twitter-roberta-base-sentiment-latest",
+            truncation=True,
+            max_length=512
+        )
+    return _sentiment_pipeline
 
 def run_hybrid_inference(reviews: list):
     """
@@ -42,10 +52,9 @@ def run_hybrid_inference(reviews: list):
         vader_scores = sia.polarity_scores(review)
         total_compound += vader_scores['compound']
         
-        # RoBERTa inference
-        # The pipeline can crash on extremely long inputs even with truncation if not careful, but truncation=True protects us.
+        # RoBERTa inference - pipeline loaded lazily on first use
         try:
-            roberta_result = sentiment_pipeline(review)[0]
+            roberta_result = _get_pipeline()(review)[0]
             label = roberta_result['label'].lower()
             if label in roberta_counts:
                 roberta_counts[label] += 1
