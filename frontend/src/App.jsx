@@ -17,7 +17,7 @@ function App() {
       const result = await analyzeUrl(url);
       setData(result);
     } catch (err) {
-      setError('An error occurred while generating insights. Ensure the backend server is running.');
+      setError(err.message || 'An error occurred while analyzing the URL.');
     } finally {
       setIsLoading(false);
     }
