@@ -82,8 +82,7 @@ sentiment_analysis/
 │   │   │   └── api.js                       # Axios client (VITE_API_URL)
 │   │   └── App.jsx
 │   └── package.json
-├── project.ipynb                            # Exploratory notebook
-└── Patent_Draft.md                          # Technical/patent documentation
+└── project.ipynb                            # Exploratory notebook
 ```
 
 ---
