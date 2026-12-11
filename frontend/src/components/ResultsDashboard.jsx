@@ -8,16 +8,15 @@ export default function ResultsDashboard({ data }) {
 
   // Progressive loading reveal
   useEffect(() => {
-    setVisibleSections(0);
-    const intervals = [];
-    
+    const timers = [setTimeout(() => setVisibleSections(0), 0)];
+
     for (let i = 1; i <= 6; i++) {
-       intervals.push(setTimeout(() => {
-          setVisibleSections(prev => prev + 1);
-       }, i * 350));
+      timers.push(setTimeout(() => {
+        setVisibleSections(i);
+      }, i * 350));
     }
-    
-    return () => intervals.forEach(clearTimeout);
+
+    return () => timers.forEach(clearTimeout);
   }, [data]);
 
   if (!data) return null;
