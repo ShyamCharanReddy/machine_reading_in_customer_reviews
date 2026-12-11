@@ -92,7 +92,7 @@ sentiment_analysis/
 
 - **Python** 3.10+
 - **Node.js** 18+ and `npm`
-- Local Hugging Face cache for `cardiffnlp/twitter-roberta-base-sentiment-latest` and NLTK `vader_lexicon` (note: `ml_inference.py` sets `HF_HUB_OFFLINE=1` and `TRANSFORMERS_OFFLINE=1` to avoid external Hugging Face network calls at runtime)
+- Internet access on first run to download `cardiffnlp/twitter-roberta-base-sentiment-latest` and NLTK `vader_lexicon` if not already cached locally (subsequent runs auto-detect the local cache and run offline)
 
 ### 1. Backend Setup
 
@@ -113,6 +113,11 @@ python -c "import nltk; nltk.download('vader_lexicon')"
 
 ```env
 GOOGLE_API_KEY=your_gemini_api_key_here
+# Optional deployment tuning:
+# ENABLE_ROBERTA=true          # Set to false on very low-RAM (e.g. 512MB) hosts to run VADER-only
+# ROBERTA_BATCH_SIZE=64        # Lower to 8 or 16 on memory-constrained servers
+# CORS_ORIGINS=*               # Comma-separated origins (e.g. https://your-frontend.onrender.com)
+# HF_OFFLINE=0                 # Set to 1 to strictly forbid Hugging Face Hub network calls
 ```
 
 Start the FastAPI server:
@@ -152,8 +157,8 @@ Pass any slice size (e.g., `100`, `1000`, `5000`) as the first argument.
 
 ## API Reference
 
-### `GET /`
-Health check returning `{"msg": "SentiInsight AI Pipeline Operational"}`.
+### `GET /` and `GET /health`
+Health check endpoints returning `{"msg": "SentiInsight AI Pipeline Operational"}` and `{"status": "ok"}`.
 
 ### `POST /analyze-url`
 Runs the 5-stage analysis pipeline on either a product URL or a benchmark slice.

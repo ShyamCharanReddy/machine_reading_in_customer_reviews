@@ -31,12 +31,13 @@ def extract_topics_lda(
     target_corpus = negative_corpus if len(negative_corpus) >= 5 else reviews
 
     try:
-        # Pruned CountVectorizer for rapid online LDA
+        # Pruned CountVectorizer for rapid online LDA (3+ alpha chars filters contraction artifacts like "ve")
         vectorizer = CountVectorizer(
-            max_df=0.85, 
-            min_df=2 if len(target_corpus) < 100 else 3, 
+            max_df=0.85,
+            min_df=2 if len(target_corpus) < 100 else 3,
             max_features=1000,
             ngram_range=(1, 2),
+            token_pattern=r"(?u)\b[a-zA-Z]{3,}\b",
             stop_words='english'
         )
         dtm = vectorizer.fit_transform(target_corpus)

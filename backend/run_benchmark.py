@@ -62,7 +62,9 @@ def run_scale_benchmark(benchmark_size: int = 5000):
     print(f"[5/5] Agentic Synthesis Output:\n      \"{summary}\"")
 
     # Compile Final Telemetry
+    item_latencies_ms = routing.pop("item_latencies_ms", None)
     telemetry = tracker.compile_metrics(
+        item_latencies_ms=item_latencies_ms,
         routing_stats=routing,
         hardware_info=routing.get("hardware")
     )

@@ -30,18 +30,19 @@ export default function FeatureAttributions({ data }) {
       
       <div className="flex-1 w-full h-64 min-h-[220px]">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart layout="vertical" data={chartData} margin={{ top: 5, right: 30, left: 30, bottom: 5 }}>
+          <BarChart layout="vertical" data={chartData} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
             <XAxis type="number" hide />
             <YAxis 
               dataKey="word" 
               type="category" 
+              width={120}
               axisLine={false} 
               tickLine={false}
               tick={{ fontSize: 12, fill: '#374151' }}
             />
             <Tooltip 
               cursor={{ fill: 'rgba(239, 68, 68, 0.05)' }}
-              formatter={(val, name, props) => [`Coefficient: ${props.payload.coefficient}`, 'Attribution Impact']}
+              formatter={(val, name, props) => [`Coefficient: ${props?.payload?.coefficient ?? val}`, 'Attribution Impact']}
             />
             <Bar dataKey="importance" radius={[0, 4, 4, 0]}>
               {chartData.map((entry, index) => (

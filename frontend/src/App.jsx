@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import InputSection from './components/InputSection';
 import ResultsDashboard from './components/ResultsDashboard';
 import { analyzeUrl } from './services/api';
@@ -8,18 +8,34 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const abortControllerRef = useRef(null);
+
+  useEffect(() => {
+    return () => abortControllerRef.current?.abort();
+  }, []);
 
   const handleAnalyze = async (url, benchmark_size = null) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsLoading(true);
     setError(null);
     setData(null);
     try {
-      const result = await analyzeUrl(url, benchmark_size);
-      setData(result);
+      const result = await analyzeUrl(url, benchmark_size, controller.signal);
+      if (!controller.signal.aborted) {
+        setData(result);
+      }
     } catch (err) {
+      if (err.name === 'CanceledError' || err.code === 'ERR_CANCELED') {
+        return;
+      }
       setError(err.response?.data?.detail || err.message || 'An error occurred while evaluating reviews.');
     } finally {
-      setIsLoading(false);
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+      }
     }
   };
 

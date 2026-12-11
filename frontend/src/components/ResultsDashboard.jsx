@@ -21,13 +21,22 @@ export default function ResultsDashboard({ data }) {
 
   if (!data) return null;
 
-  const { extraction, hybrid_scoring, pain_points, feature_attributions, explainability, agentic_insight, telemetry } = data;
+  const {
+    extraction = {},
+    hybrid_scoring = {},
+    pain_points = [],
+    feature_attributions,
+    explainability,
+    agentic_insight = '',
+    telemetry,
+  } = data;
   const attributionsData = feature_attributions || explainability || [];
+  const dist = hybrid_scoring?.roberta_distribution || { positive: 0, neutral: 0, negative: 0 };
 
   const pieData = [
-    { name: 'Positive', value: hybrid_scoring.roberta_distribution.positive, color: '#10b981' },
-    { name: 'Neutral', value: hybrid_scoring.roberta_distribution.neutral, color: '#9ca3af' },
-    { name: 'Negative', value: hybrid_scoring.roberta_distribution.negative, color: '#ef4444' }
+    { name: 'Positive', value: dist.positive ?? 0, color: '#10b981' },
+    { name: 'Neutral', value: dist.neutral ?? 0, color: '#9ca3af' },
+    { name: 'Negative', value: dist.negative ?? 0, color: '#ef4444' }
   ];
 
   return (
@@ -57,7 +66,7 @@ export default function ResultsDashboard({ data }) {
                 )}
               </div>
               <p className="text-gray-900 text-sm">
-                Evaluated <span className="font-bold text-base text-indigo-600">{extraction.total_reviews_scraped.toLocaleString()}</span> reviews from <span className="font-semibold">{extraction.source_domain}</span>.
+                Evaluated <span className="font-bold text-base text-indigo-600">{(extraction.total_reviews_scraped ?? 0).toLocaleString()}</span> reviews from <span className="font-semibold">{extraction.source_domain}</span>.
               </p>
             </div>
           </div>
@@ -108,11 +117,11 @@ export default function ResultsDashboard({ data }) {
               </div>
               <div className="bg-gray-800/60 p-2.5 rounded border border-gray-700/50">
                 <span className="text-[11px] text-gray-400 block">Tier-1 VADER Resolved</span>
-                <span className="text-base font-bold text-emerald-400">{telemetry.routing?.vader_resolved_pct || 70}%</span>
+                <span className="text-base font-bold text-emerald-400">{telemetry.routing?.vader_resolved_pct ?? 0}%</span>
               </div>
               <div className="bg-gray-800/60 p-2.5 rounded border border-gray-700/50">
                 <span className="text-[11px] text-gray-400 block">Tier-2 RoBERTa Routed</span>
-                <span className="text-base font-bold text-amber-400">{telemetry.routing?.roberta_routed_pct || 30}%</span>
+                <span className="text-base font-bold text-amber-400">{telemetry.routing?.roberta_routed_pct ?? 0}%</span>
               </div>
             </div>
           </div>

@@ -1,9 +1,23 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Dict, Any, Optional
+
 
 class AnalyzeRequest(BaseModel):
     url: Optional[str] = None
-    benchmark_size: Optional[int] = None
+    benchmark_size: Optional[int] = Field(default=None, ge=1, le=5000)
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        if not cleaned:
+            return None
+        if not cleaned.startswith(("http://", "https://")):
+            raise ValueError("URL must start with http:// or https://")
+        return cleaned
+
 
 class AnalyzeResponse(BaseModel):
     status: str

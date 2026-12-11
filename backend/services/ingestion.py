@@ -39,6 +39,7 @@ def ingest_reviews(source_url: str = None, benchmark_size: int = None) -> Tuple[
         ratings = [item.get("rating", 3.0) for item in selected]
         
         elapsed_ms = int((time.perf_counter() - start_time) * 1000)
+        avg_rating = round(sum(ratings) / len(ratings), 2) if ratings else None
         metadata = {
             "total_reviews_scraped": len(review_texts),
             "source_domain": "Amazon Electronics / Musical Instruments (Stanford SNAP)",
@@ -46,7 +47,7 @@ def ingest_reviews(source_url: str = None, benchmark_size: int = None) -> Tuple[
             "is_simulated": False,
             "is_benchmark": True,
             "benchmark_size": len(review_texts),
-            "ratings": ratings
+            "avg_rating": avg_rating
         }
         return review_texts, metadata
         
