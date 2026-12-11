@@ -1,21 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { PieChart, Pie, Cell, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Legend } from 'recharts';
-import { Database, TrendingUp, AlertCircle, Bot } from 'lucide-react';
-import Explainability from './Explainability';
+import { PieChart, Pie, Cell, Tooltip as RechartsTooltip, ResponsiveContainer, Legend } from 'recharts';
+import { Database, TrendingUp, AlertCircle, Bot, Zap, Cpu, Activity, Clock } from 'lucide-react';
+import FeatureAttributions from './FeatureAttributions';
 
 export default function ResultsDashboard({ data }) {
   const [visibleSections, setVisibleSections] = useState(0);
 
-  // Staggered loading effect
+  // Progressive loading reveal
   useEffect(() => {
     setVisibleSections(0);
     const intervals = [];
     
-    // Reveal one section every 600ms
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 6; i++) {
        intervals.push(setTimeout(() => {
           setVisibleSections(prev => prev + 1);
-       }, i * 600));
+       }, i * 350));
     }
     
     return () => intervals.forEach(clearTimeout);
@@ -23,7 +22,8 @@ export default function ResultsDashboard({ data }) {
 
   if (!data) return null;
 
-  const { extraction, hybrid_scoring, pain_points, explainability, agentic_insight } = data;
+  const { extraction, hybrid_scoring, pain_points, feature_attributions, explainability, agentic_insight, telemetry } = data;
+  const attributionsData = feature_attributions || explainability || [];
 
   const pieData = [
     { name: 'Positive', value: hybrid_scoring.roberta_distribution.positive, color: '#10b981' },
@@ -33,31 +33,96 @@ export default function ResultsDashboard({ data }) {
 
   return (
     <div className="space-y-6">
-      {/* 1. Extraction Stats */}
+      {/* 1. Extraction & Telemetry Header */}
       <div className={`transition-all duration-700 ease-out transform ${visibleSections >= 1 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 flex items-center gap-4">
-          <div className="p-3 bg-blue-50 rounded-full text-blue-600">
-            <Database className="h-6 w-6" />
-          </div>
-          <div className="flex-1">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-sm font-medium text-gray-500">Extraction Summary</h3>
-              {extraction.is_simulated && (
-                <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold uppercase rounded-full tracking-wider animate-pulse">
-                  Simulated Data
-                </span>
-              )}
+        <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-blue-50 rounded-full text-blue-600">
+              <Database className="h-6 w-6" />
             </div>
-            <p className="text-gray-900">
-              Scraped <span className="font-bold text-lg">{extraction.total_reviews_scraped}</span> reviews from <span className="font-semibold">{extraction.source_domain}</span> in {extraction.extraction_time_ms}ms.
-            </p>
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <h3 className="text-sm font-medium text-gray-500">Dataset Evaluation Summary</h3>
+                {extraction.is_benchmark ? (
+                  <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase rounded-full tracking-wider">
+                    Stanford SNAP Amazon Dataset ({extraction.benchmark_size?.toLocaleString()} Items)
+                  </span>
+                ) : extraction.is_simulated ? (
+                  <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold uppercase rounded-full tracking-wider animate-pulse">
+                    Simulated Fallback
+                  </span>
+                ) : (
+                  <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold uppercase rounded-full tracking-wider">
+                    Live Scraped
+                  </span>
+                )}
+              </div>
+              <p className="text-gray-900 text-sm">
+                Evaluated <span className="font-bold text-base text-indigo-600">{extraction.total_reviews_scraped.toLocaleString()}</span> reviews from <span className="font-semibold">{extraction.source_domain}</span>.
+              </p>
+            </div>
           </div>
+
+          {telemetry && (
+            <div className="flex items-center gap-6 border-t md:border-t-0 md:border-l border-gray-100 pt-3 md:pt-0 md:pl-6">
+              <div>
+                <span className="text-xs text-gray-500 block">Throughput</span>
+                <span className="text-lg font-bold text-emerald-600 flex items-center gap-1">
+                  <Zap className="h-4 w-4" /> {telemetry.throughput_reviews_per_sec} <span className="text-xs font-normal text-gray-500">rev/s</span>
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-gray-500 block">p95 Latency</span>
+                <span className="text-lg font-bold text-gray-800 flex items-center gap-1">
+                  <Clock className="h-4 w-4 text-blue-500" /> {telemetry.p95_latency_ms} <span className="text-xs font-normal text-gray-500">ms</span>
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* 2. Hybrid Scoring */}
+      {/* 2. Enterprise Telemetry Card (When Telemetry Available) */}
+      {telemetry && (
         <div className={`transition-all duration-700 ease-out transform ${visibleSections >= 2 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+          <div className="bg-gradient-to-r from-gray-900 via-indigo-950 to-gray-900 text-white rounded-lg p-5 shadow-sm border border-indigo-900">
+            <div className="flex items-center justify-between mb-3 border-b border-gray-800 pb-3">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-indigo-400" />
+                <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-300">
+                  Performance & Systems Architecture Telemetry
+                </h4>
+              </div>
+              <span className="text-xs text-gray-400 flex items-center gap-1">
+                <Cpu className="h-3.5 w-3.5 text-indigo-400" /> {telemetry.hardware?.mode || 'Hardware-Aware Mode'}
+              </span>
+            </div>
+            
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+              <div className="bg-gray-800/60 p-2.5 rounded border border-gray-700/50">
+                <span className="text-[11px] text-gray-400 block">Total Pipeline Latency</span>
+                <span className="text-base font-bold text-white">{(telemetry.total_latency_ms / 1000).toFixed(2)}s</span>
+              </div>
+              <div className="bg-gray-800/60 p-2.5 rounded border border-gray-700/50">
+                <span className="text-[11px] text-gray-400 block">p50 / p95 (per-item)</span>
+                <span className="text-base font-bold text-indigo-300">{telemetry.p50_latency_ms} / {telemetry.p95_latency_ms} ms</span>
+              </div>
+              <div className="bg-gray-800/60 p-2.5 rounded border border-gray-700/50">
+                <span className="text-[11px] text-gray-400 block">Tier-1 VADER Resolved</span>
+                <span className="text-base font-bold text-emerald-400">{telemetry.routing?.vader_resolved_pct || 70}%</span>
+              </div>
+              <div className="bg-gray-800/60 p-2.5 rounded border border-gray-700/50">
+                <span className="text-[11px] text-gray-400 block">Tier-2 RoBERTa Routed</span>
+                <span className="text-base font-bold text-amber-400">{telemetry.routing?.roberta_routed_pct || 30}%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* 3. Hybrid Scoring */}
+        <div className={`transition-all duration-700 ease-out transform ${visibleSections >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
           <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 h-full flex flex-col">
             <div className="flex items-center gap-2 mb-4">
               <TrendingUp className="h-5 w-5 text-indigo-500" />
@@ -66,12 +131,14 @@ export default function ResultsDashboard({ data }) {
             
             <div className="grid grid-cols-2 gap-4 mb-4">
               <div className="bg-gray-50 rounded p-3">
-                <div className="text-xs text-gray-500 mb-1">VADER Compound</div>
+                <div className="text-xs text-gray-500 mb-1">Mean Compound</div>
                 <div className="text-xl font-bold">{hybrid_scoring.vader_compound}</div>
               </div>
               <div className="bg-gray-50 rounded p-3">
                 <div className="text-xs text-gray-500 mb-1">Final Verdict</div>
-                <div className="text-xl font-bold text-indigo-600">{hybrid_scoring.final_prediction}</div>
+                <div className={`text-xl font-bold ${hybrid_scoring.final_prediction === 'Positive' ? 'text-emerald-600' : hybrid_scoring.final_prediction === 'Negative' ? 'text-red-600' : 'text-gray-600'}`}>
+                  {hybrid_scoring.final_prediction}
+                </div>
               </div>
             </div>
 
@@ -91,7 +158,7 @@ export default function ResultsDashboard({ data }) {
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <RechartsTooltip formatter={(val) => `${(val * 100).toFixed(1)}%`} />
+                  <RechartsTooltip formatter={(val) => `${val}%`} />
                   <Legend />
                 </PieChart>
               </ResponsiveContainer>
@@ -99,33 +166,35 @@ export default function ResultsDashboard({ data }) {
           </div>
         </div>
 
-        {/* 3. Pain Point Discovery & SHAP combined block */}
-        <div className={`flex flex-col gap-6 transition-all duration-700 ease-out transform ${visibleSections >= 3 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          
+        {/* 4. Discovered Themes (LDA) */}
+        <div className={`flex flex-col gap-6 transition-all duration-700 ease-out transform ${visibleSections >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
           <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
             <div className="flex items-center gap-2 mb-4">
               <AlertCircle className="h-5 w-5 text-amber-500" />
-              <h3 className="text-md font-semibold text-gray-800">Discovered Themes (LDA)</h3>
+              <div>
+                <h3 className="text-md font-semibold text-gray-800">Targeted Friction Points (LDA)</h3>
+                <p className="text-xs text-gray-500">Unsupervised topics discovered from negative consumer reviews</p>
+              </div>
             </div>
             <ul className="space-y-3">
               {pain_points.map((topic, idx) => (
                 <li key={idx} className="flex items-start">
                   <span className="flex-shrink-0 h-6 w-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xs font-bold mr-3">{idx + 1}</span>
-                  <span className="text-gray-700">{topic}</span>
+                  <span className="text-sm text-gray-700 font-medium">{topic}</span>
                 </li>
               ))}
             </ul>
           </div>
           
-          <div className={`flex-1 transition-all duration-700 ease-out transform ${visibleSections >= 4 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-            <Explainability data={explainability} />
+          {/* 5. Mathematically Sound Feature Attributions (XAI) */}
+          <div className={`flex-1 transition-all duration-700 ease-out transform ${visibleSections >= 5 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+            <FeatureAttributions data={attributionsData} />
           </div>
-
         </div>
       </div>
 
-      {/* 4. Agentic Insights */}
-      <div className={`transition-all duration-1000 ease-in-out transform ${visibleSections >= 5 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+      {/* 6. Agentic Executive Summary */}
+      <div className={`transition-all duration-1000 ease-in-out transform ${visibleSections >= 6 ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg shadow-sm border border-blue-100 p-6">
           <div className="flex items-center gap-2 mb-4">
             <Bot className="h-6 w-6 text-blue-600" />

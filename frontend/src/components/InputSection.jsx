@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, Loader2 } from 'lucide-react';
+import { Search, Loader2, Gauge, Database } from 'lucide-react';
 
 export default function InputSection({ onAnalyze, isLoading }) {
   const [url, setUrl] = useState('');
@@ -7,13 +7,54 @@ export default function InputSection({ onAnalyze, isLoading }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (url.trim()) {
-      onAnalyze(url);
+      onAnalyze(url, null);
     }
+  };
+
+  const handleBenchmarkClick = (size) => {
+    onAnalyze(null, size);
   };
 
   return (
     <div className="bg-white shadow-sm rounded-lg p-6 mb-8 border border-gray-100">
-      <h2 className="text-lg font-semibold text-gray-800 mb-4">Analyze Product URL</h2>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-800">Analyze Reviews or Run Scale Benchmark</h2>
+          <p className="text-xs text-gray-500">Live URL ingestion or high-throughput batch evaluation on real product data</p>
+        </div>
+        
+        {/* Quick Benchmark Suite */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-1">
+            <Gauge className="h-3.5 w-3.5 text-indigo-500" /> Benchmark Suite:
+          </span>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => handleBenchmarkClick(100)}
+            className="px-3 py-1.5 text-xs font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md transition-colors disabled:opacity-50"
+          >
+            100 Reviews
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => handleBenchmarkClick(1000)}
+            className="px-3 py-1.5 text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-md transition-colors disabled:opacity-50"
+          >
+            1,000 Reviews
+          </button>
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={() => handleBenchmarkClick(5000)}
+            className="px-3.5 py-1.5 text-xs font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-md shadow-sm transition-all disabled:opacity-50 flex items-center gap-1.5"
+          >
+            <Database className="h-3.5 w-3.5" /> 5,000 Scale Stress Test
+          </button>
+        </div>
+      </div>
+
       <form onSubmit={handleSubmit} className="flex gap-4">
         <div className="relative flex-1">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -22,11 +63,10 @@ export default function InputSection({ onAnalyze, isLoading }) {
           <input
             type="url"
             className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-md leading-5 bg-gray-50 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white sm:text-sm transition-colors duration-200"
-            placeholder="Paste e-commerce product URL here... (e.g. https://amazon.com/product)"
+            placeholder="Or paste Amazon/e-commerce product URL here... (e.g. https://amazon.com/dp/...)"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={isLoading}
-            required
           />
         </div>
         <button
@@ -37,10 +77,10 @@ export default function InputSection({ onAnalyze, isLoading }) {
           {isLoading ? (
             <>
               <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5" />
-              Analyzing...
+              Evaluating...
             </>
           ) : (
-            'Generate Insights'
+            'Analyze URL'
           )}
         </button>
       </form>

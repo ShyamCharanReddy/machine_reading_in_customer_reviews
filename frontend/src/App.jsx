@@ -9,15 +9,15 @@ function App() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
 
-  const handleAnalyze = async (url) => {
+  const handleAnalyze = async (url, benchmark_size = null) => {
     setIsLoading(true);
     setError(null);
     setData(null);
     try {
-      const result = await analyzeUrl(url);
+      const result = await analyzeUrl(url, benchmark_size);
       setData(result);
     } catch (err) {
-      setError(err.message || 'An error occurred while analyzing the URL.');
+      setError(err.response?.data?.detail || err.message || 'An error occurred while evaluating reviews.');
     } finally {
       setIsLoading(false);
     }
@@ -37,9 +37,11 @@ function App() {
                 SentiInsight AI
               </h1>
             </div>
-            <nav>
-              <a href="#" className="text-sm font-medium text-gray-500 hover:text-gray-900">Documentation</a>
-            </nav>
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold px-2.5 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">
+                Enterprise 2026 Edition
+              </span>
+            </div>
           </div>
         </div>
       </header>
@@ -48,18 +50,18 @@ function App() {
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
         <div className="max-w-3xl mx-auto text-center mb-10">
           <h2 className="text-3xl font-extrabold text-gray-900 sm:text-4xl">
-            Agentic Sentiment Analysis
+            Production-Scale Sentiment & Intelligence
           </h2>
           <p className="mt-4 text-lg text-gray-500">
-            Instantly uncover customer pain points and shifting trends from e-commerce product reviews using precise, dual-engine machine learning algorithms.
+            Cascaded hybrid inference (sub-millisecond VADER + hardware-aware RoBERTa), targeted LDA friction extraction, and verifiable latency telemetry.
           </p>
         </div>
 
         <InputSection onAnalyze={handleAnalyze} isLoading={isLoading} />
         
         {error && (
-          <div className="bg-red-50 border-l-4 border-red-400 p-4 mb-8 rounded p-4">
-            <p className="text-red-700">{error}</p>
+          <div className="bg-red-50 border-l-4 border-red-400 p-4 mb-8 rounded shadow-sm">
+            <p className="text-red-700 text-sm font-medium">{error}</p>
           </div>
         )}
 

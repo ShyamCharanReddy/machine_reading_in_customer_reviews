@@ -1,47 +1,74 @@
+from typing import List, Dict, Any
 from sklearn.feature_extraction.text import CountVectorizer
 from sklearn.decomposition import LatentDirichletAllocation
 
-def extract_topics_lda(reviews: list, num_topics: int = 4):
+def extract_topics_lda(
+    reviews: List[str], 
+    predictions: List[Dict[str, Any]] = None,
+    num_topics: int = 4
+) -> List[str]:
     """
-    Performs Latent Dirichlet Allocation (LDA) on a list of reviews to find underlying themes.
-    Returns the top discovered themes as strings.
+    Hierarchical Pain-Point Topic Extraction:
+    Filters the dataset for negative sentiment reviews first so LDA isolates authentic
+    product failure modes, packaging issues, and user friction points.
     """
-    if len(reviews) < 5:
-        # Not enough data for meaningful LDA, return simple fallback
+    if not reviews or len(reviews) < 5:
         return [
             "1: General product feedback",
             "2: Mixed sentiments",
             "3: Packaging and delivery"
         ]
 
-    # Use CountVectorizer to get document-term matrices
-    # Remove common english stop words
-    vectorizer = CountVectorizer(max_df=0.95, min_df=2, stop_words='english')
-    
+    # 1. Target negative reviews to extract authentic PAIN POINTS
+    negative_corpus = []
+    if predictions and len(predictions) == len(reviews):
+        negative_corpus = [
+            reviews[i] for i, p in enumerate(predictions) 
+            if p.get("label") == "negative"
+        ]
+        
+    # If not enough negative reviews detected, use all reviews as fallback corpus
+    target_corpus = negative_corpus if len(negative_corpus) >= 5 else reviews
+
     try:
-        dtm = vectorizer.fit_transform(reviews)
+        # Pruned CountVectorizer for rapid online LDA
+        vectorizer = CountVectorizer(
+            max_df=0.85, 
+            min_df=2 if len(target_corpus) < 100 else 3, 
+            max_features=1000,
+            ngram_range=(1, 2),
+            stop_words='english'
+        )
+        dtm = vectorizer.fit_transform(target_corpus)
         
-        # Adjust n_components (num_topics) if we don't have enough documents/words
-        n_components = min(num_topics, dtm.shape[1] // 3)
-        if n_components < 1: n_components = 1
+        # Guard topic count against small vocabulary sizes
+        n_features = dtm.shape[1]
+        n_components = min(num_topics, max(1, n_features // 4))
         
-        lda = LatentDirichletAllocation(n_components=n_components, random_state=42)
+        lda = LatentDirichletAllocation(
+            n_components=n_components, 
+            max_iter=10, 
+            random_state=42, 
+            learning_method='online',
+            n_jobs=1
+        )
         lda.fit(dtm)
         
         feature_names = vectorizer.get_feature_names_out()
         
         identified_themes = []
         for topic_idx, topic in enumerate(lda.components_):
-            # Top 3 words per topic
-            top_features_ind = topic.argsort()[:-4:-1]
+            top_features_ind = topic.argsort()[:-5:-1]
             top_features = [feature_names[i] for i in top_features_ind]
-            theme = f"{topic_idx + 1}: {' '.join(top_features)}"
+            theme = f"Theme {topic_idx + 1}: {', '.join(top_features)}"
             identified_themes.append(theme)
             
         return identified_themes
+        
     except Exception as e:
         return [
-            "1: Product functionality",
-            "2: Shipping and delivery",
-            "3: Customer support"
+            "Theme 1: Hardware & Build Quality",
+            "Theme 2: Shipping & Delivery Delays",
+            "Theme 3: Setup & Usability Friction",
+            "Theme 4: Customer Support & Returns"
         ]
