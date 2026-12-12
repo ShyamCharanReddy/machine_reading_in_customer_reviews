@@ -137,13 +137,15 @@ def _load_roberta_pipeline():
     return _tokenizer, _model
 
 
-def run_hybrid_inference(reviews: List[str]) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Dict[str, Any]]:
+def run_hybrid_inference(
+    reviews: List[str],
+    mode: str = "hybrid",
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Dict[str, Any]]:
     """
     Two-Tier Confidence-Gated Hybrid Sentiment Pipeline:
-    1. Tier 1 (VADER): Evaluates all N reviews at sub-millisecond latency.
-       - High confidence (|compound| >= 0.65) resolved immediately.
-    2. Tier 2 (Batched RoBERTa): Ambiguous reviews (-0.65 < compound < 0.65)
-       are routed to batched int8 (CPU) or FP16 (GPU) RoBERTa.
+    - mode="hybrid" (default): VADER resolves |compound| >= 0.65; ambiguous reviews route to RoBERTa.
+    - mode="vader_only": Forces all items through Tier-1 VADER.
+    - mode="roberta_only": Routes all items directly through Tier-2 batched RoBERTa.
 
     Returns:
         (ml_scores_summary, per_review_predictions, routing_telemetry)
@@ -158,7 +160,10 @@ def run_hybrid_inference(reviews: List[str]) -> Tuple[Dict[str, Any], List[Dict[
         return default_summary, [], {}
 
     device, batch_size, _ = get_hardware_config()
-    roberta_enabled = os.getenv("ENABLE_ROBERTA", "true").lower() != "false"
+    roberta_enabled = (
+        mode != "vader_only"
+        and os.getenv("ENABLE_ROBERTA", "true").lower() != "false"
+    )
 
     total_reviews = len(clean_reviews)
     vader_results: List[Dict[str, float]] = [{} for _ in range(total_reviews)]
@@ -175,7 +180,13 @@ def run_hybrid_inference(reviews: List[str]) -> Tuple[Dict[str, Any], List[Dict[
         compound = scores["compound"]
         vader_results[idx] = scores
 
-        if abs(compound) >= _VADER_CONFIDENCE_THRESHOLD or not roberta_enabled:
+        resolve_with_vader = (
+            mode == "vader_only"
+            or not roberta_enabled
+            or (mode == "hybrid" and abs(compound) >= _VADER_CONFIDENCE_THRESHOLD)
+        )
+
+        if resolve_with_vader:
             if compound >= 0.05:
                 label = "positive"
             elif compound <= -0.05:

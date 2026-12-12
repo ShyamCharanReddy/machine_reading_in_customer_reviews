@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import InputSection from './components/InputSection';
 import ResultsDashboard from './components/ResultsDashboard';
-import { analyzeUrl } from './services/api';
+import ComparisonView from './components/ComparisonView';
+import { analyzeReviews } from './services/api';
 import { Activity } from 'lucide-react';
 
 function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [data, setData] = useState(null);
+  const [baseline, setBaseline] = useState(null);
   const [error, setError] = useState(null);
   const abortControllerRef = useRef(null);
 
@@ -14,7 +16,7 @@ function App() {
     return () => abortControllerRef.current?.abort();
   }, []);
 
-  const handleAnalyze = async (url, benchmark_size = null) => {
+  const handleAnalyze = async (options) => {
     abortControllerRef.current?.abort();
     const controller = new AbortController();
     abortControllerRef.current = controller;
@@ -23,7 +25,7 @@ function App() {
     setError(null);
     setData(null);
     try {
-      const result = await analyzeUrl(url, benchmark_size, controller.signal);
+      const result = await analyzeReviews({ ...options, signal: controller.signal });
       if (!controller.signal.aborted) {
         setData(result);
       }
@@ -36,6 +38,12 @@ function App() {
       if (abortControllerRef.current === controller) {
         setIsLoading(false);
       }
+    }
+  };
+
+  const handlePinBaseline = () => {
+    if (data) {
+      setBaseline(data);
     }
   };
 
@@ -69,20 +77,33 @@ function App() {
             Production-Scale Sentiment & Intelligence
           </h2>
           <p className="mt-4 text-lg text-gray-500">
-            Cascaded hybrid inference (sub-millisecond VADER + hardware-aware RoBERTa), targeted LDA friction extraction, and verifiable latency telemetry.
+            Cascaded VADER + hardware-aware RoBERTa inference, aspect-level citation mining, ground-truth evaluation, and verifiable latency telemetry.
           </p>
         </div>
 
-        <InputSection onAnalyze={handleAnalyze} isLoading={isLoading} />
-        
+        <InputSection onAnalyze={handleAnalyze} isLoading={isLoading} hasBaseline={Boolean(baseline)} />
+
         {error && (
           <div className="bg-red-50 border-l-4 border-red-400 p-4 mb-8 rounded shadow-sm">
             <p className="text-red-700 text-sm font-medium">{error}</p>
           </div>
         )}
 
-        {data && <ResultsDashboard data={data} />}
-        
+        {baseline && data && baseline !== data && (
+          <ComparisonView
+            baseline={baseline}
+            challenger={data}
+            onClear={() => setBaseline(null)}
+          />
+        )}
+
+        {data && (
+          <ResultsDashboard
+            data={data}
+            onPinBaseline={handlePinBaseline}
+            isPinnedBaseline={baseline === data}
+          />
+        )}
       </main>
     </div>
   );
